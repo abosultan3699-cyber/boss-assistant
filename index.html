@@ -1,1 +1,154 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Boss Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf2fa;font-family:Arial,sans-serif}
+header{padding:22px;background:#131f32;border-bottom:1px solid #26364d}
+h1{margin:0;color:#65d6b2;font-size:27px}
+header p{color:#aab8ca;margin-bottom:0}
+main{max-width:850px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button{background:#1c2d43;color:white;border:1px solid #344963;padding:11px 15px;border-radius:10px;cursor:pointer}
+button.active,.primary{background:#087e69;border-color:#087e69}
+.card{background:#131f32;border:1px solid #26364d;border-radius:15px;padding:17px;margin:12px 0}
+h2{font-size:19px;margin-top:0}
+input{width:100%;padding:13px;border-radius:9px;border:1px solid #344963;background:#0b1627;color:white;margin:7px 0}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+.stat{font-size:25px;color:#65d6b2;font-weight:bold}
+.muted{color:#aab8ca;font-size:13px}
+.item{padding:12px;border-bottom:1px solid #29394e;display:flex;justify-content:space-between;gap:8px}
+.delete{background:#632e3b}
+section{display:none}
+section.active{display:block}
+footer{text-align:center;color:#77869b;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>Boss</h1>
+<p>مساعدك الشخصي وإدارة يومك وأموالك</p>
+</header>
+<main>
+<nav>
+<button class="active" onclick="show('home',this)">الرئيسية</button>
+<button onclick="show('tasks',this)">المهام</button>
+<button onclick="show('money',this)">المالية</button>
+<button onclick="show('assistant',this)">المساعد</button>
+</nav>
+
+<section id="home" class="active">
+<div class="card">
+<h2>مرحباً بك في Boss</h2>
+<p>مركز التحكم الشخصي الخاص بك.</p>
+<div class="muted">نسخة أولية تعمل محلياً على جهازك.</div>
+</div>
+<div class="card">
+<h2>المهام المتبقية</h2>
+<div class="stat" id="taskCount">0</div>
+</div>
+<div class="card">
+<h2>صافي الرصيد المسجل</h2>
+<div class="stat" id="balance">0 $</div>
+</div>
+</section>
+
+<section id="tasks">
+<div class="card">
+<h2>إضافة مهمة جديدة</h2>
+<div class="row">
+<input id="taskInput" placeholder="مثلاً: متابعة مشروع Boss">
+<button class="primary" onclick="addTask()">إضافة</button>
+</div>
+<div id="taskList"></div>
+</div>
+</section>
+
+<section id="money">
+<div class="card">
+<h2>تسجيل حركة مالية</h2>
+<input id="amount" type="number" min="0" placeholder="المبلغ بالدولار">
+<input id="note" placeholder="الوصف">
+<div class="row">
+<button class="primary" onclick="addMoney('income')">إضافة دخل</button>
+<button onclick="addMoney('expense')">إضافة مصروف</button>
+</div>
+</div>
+<div class="card">
+<h2>السجل المالي</h2>
+<div id="moneyList"></div>
+</div>
+</section>
+
+<section id="assistant">
+<div class="card">
+<h2>مساعد Boss</h2>
+<p>اكتب أمراً بسيطاً وسأساعدك ضمن الوظائف المحلية المتاحة.</p>
+<input id="command" placeholder="مثلاً: اعرض المهام أو ملخص">
+<button class="primary" onclick="ask()">تنفيذ</button>
+<div id="answer" style="margin-top:15px;line-height:1.8"></div>
+<p class="muted">هذه نسخة محلية وليست متصلة حالياً بنموذج ذكاء اصطناعي خارجي.</p>
+</div>
+</section>
+</main>
+<footer>Boss Assistant · الإصدار التجريبي 0.1</footer>
+<script>
+const get=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
+let tasks=get('boss_tasks',[]);
+let money=get('boss_money',[]);
+function save(){
+localStorage.setItem('boss_tasks',JSON.stringify(tasks));
+localStorage.setItem('boss_money',JSON.stringify(money));
+render();
+}
+function show(id,btn){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+}
+function addTask(){
+let v=document.getElementById('taskInput').value.trim();
+if(!v)return;
+tasks.push({text:v,done:false});
+document.getElementById('taskInput').value='';
+save();
+}
+function toggleTask(i){tasks[i].done=!tasks[i].done;save()}
+function deleteTask(i){tasks.splice(i,1);save()}
+function addMoney(type){
+let a=Number(document.getElementById('amount').value);
+let n=document.getElementById('note').value.trim();
+if(!a||a<=0){alert('أدخل مبلغاً صحيحاً');return}
+money.unshift({amount:a,note:n||'بدون وصف',type,date:new Date().toLocaleDateString('ar')});
+document.getElementById('amount').value='';
+document.getElementById('note').value='';
+save();
+}
+function deleteMoney(i){money.splice(i,1);save()}
+function render(){
+document.getElementById('taskCount').textContent=tasks.filter(t=>!t.done).length;
+let total=money.reduce((s,m)=>s+(m.type==='income'?m.amount:-m.amount),0);
+document.getElementById('balance').textContent=total.toFixed(2)+' $';
+document.getElementById('taskList').innerHTML=tasks.map((t,i)=>`<div class="item"><span>${t.done?'✓ ':''}${escapeHTML(t.text)}</span><span><button onclick="toggleTask(${i})">تم</button> <button class="delete" onclick="deleteTask(${i})">×</button></span></div>`).join('')||'<p class="muted">لا توجد مهام بعد.</p>';
+document.getElementById('moneyList').innerHTML=money.map((m,i)=>`<div class="item"><span>${escapeHTML(m.note)}<br><small class="muted">${m.date}</small></span><span>${m.type==='income'?'+':'−'}${m.amount}$ <button class="delete" onclick="deleteMoney(${i})">×</button></span></div>`).join('')||'<p class="muted">لا توجد حركات مالية.</p>';
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ask(){
+let q=document.getElementById('command').value.trim();
+let a='لم أفهم الأمر. جرّب: اعرض المهام، أو ملخص.';
+if(q.includes('المهام'))a=tasks.length?tasks.map(t=>(t.done?'✓ ':'• ')+t.text).join('<br>'):'لا توجد مهام مسجلة.';
+else if(q.includes('ملخص'))a='المهام المتبقية: '+tasks.filter(t=>!t.done).length+'<br>صافي الرصيد: '+document.getElementById('balance').textContent;
+document.getElementById('answer').innerHTML=a;
+}
+render();
+</script>
+</body>
+</html>
+
